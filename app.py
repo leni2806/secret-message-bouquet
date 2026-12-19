@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 from PIL import Image, ImageDraw
 import numpy as np
 import cv2
@@ -9,7 +10,7 @@ import base64
 from datetime import datetime, date
 from urllib.parse import quote, urlparse, parse_qs
 
-# Import modul sesuai nama fungsi ASLI kamu
+# Import modul asli kamu
 from vigenere import vigenere_encrypt, vigenere_decrypt
 from lsb import embed_lsb, extract_lsb
 from metrics import calculate_metrics
@@ -22,7 +23,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 2. Custom CSS Editorial Florist (Lavender & Clean White) + Responsif Laptop & HP
+# 2. Custom CSS Editorial Florist — Rapi, Proporsional & Responsif
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
@@ -33,8 +34,8 @@ st.markdown("""
         font-family: 'Plus Jakarta Sans', sans-serif;
     }
     .block-container {
-        max-width: 1120px;
-        padding-top: 1.5rem;
+        max-width: 1080px;
+        padding-top: 1.2rem;
         padding-bottom: 3rem;
         padding-left: 1.25rem;
         padding-right: 1.25rem;
@@ -43,25 +44,27 @@ st.markdown("""
     #MainMenu { visibility: hidden; }
     footer { visibility: hidden; }
 
+    /* Hero Banner */
     .florist-hero {
-        background: linear-gradient(120deg, #F1EAF8 0%, #FFFFFF 55%, #EBE2F6 100%);
-        border: 1px solid #E3D7F0;
+        background: linear-gradient(125deg, #F0E8F8 0%, #FFFFFF 55%, #E9DFF5 100%);
+        border: 1px solid #E2D5F0;
         border-radius: 20px;
-        padding: 2rem 2rem;
+        padding: 1.8rem 2rem;
         text-align: center;
-        margin-bottom: 1.4rem;
+        margin-bottom: 1.2rem;
+        box-shadow: 0 4px 18px rgba(94, 67, 126, 0.04);
     }
     .florist-eyebrow {
-        font-size: 0.72rem;
-        letter-spacing: 2.4px;
+        font-size: 0.7rem;
+        letter-spacing: 2.6px;
         text-transform: uppercase;
         color: #7D649E;
-        font-weight: 600;
-        margin-bottom: 0.45rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
     }
     .florist-title {
         font-family: 'Playfair Display', serif;
-        font-size: 2.3rem;
+        font-size: 2.25rem;
         font-weight: 600;
         color: #3A2952;
         margin: 0;
@@ -70,28 +73,31 @@ st.markdown("""
     .florist-tagline {
         font-family: 'Playfair Display', serif;
         font-style: italic;
-        font-size: 1.02rem;
+        font-size: 1rem;
         color: #6B5785;
-        margin-top: 0.45rem;
+        margin-top: 0.4rem;
     }
+
+    /* Strip 4 Fitur Sejajar */
     .feature-strip {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1.3rem;
     }
     .feature-item {
         background: #FFFFFF;
         border: 1px solid #EAE1F2;
         border-radius: 14px;
-        padding: 0.85rem 0.6rem;
+        padding: 0.8rem 0.6rem;
         text-align: center;
+        box-shadow: 0 2px 8px rgba(94, 67, 126, 0.03);
     }
     .feature-item-title {
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 700;
         color: #4B3863;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.4px;
         text-transform: uppercase;
     }
     .feature-item-sub {
@@ -99,20 +105,31 @@ st.markdown("""
         color: #87769C;
         margin-top: 2px;
     }
+
+    /* Styling Card Container Bawaan Streamlit */
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E8DEF2 !important;
+        border-radius: 18px !important;
+        padding: 1.35rem 1.45rem !important;
+        box-shadow: 0 4px 16px rgba(94, 67, 126, 0.04);
+    }
+
+    /* Tabs Rapi & Tengah */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         justify-content: center;
         border-bottom: 1px solid #E5DBEE;
-        padding-bottom: 6px;
+        padding-bottom: 8px;
         margin-bottom: 1.3rem;
     }
     .stTabs [data-baseweb="tab"] {
-        background-color: transparent;
+        background-color: #F3EDF8;
         border-radius: 10px;
-        padding: 8px 20px;
-        font-size: 0.9rem;
+        padding: 9px 22px;
+        font-size: 0.88rem;
         font-weight: 600;
-        color: #6B5785;
+        color: #5D4778;
         border: none;
     }
     .stTabs [aria-selected="true"] {
@@ -121,98 +138,145 @@ st.markdown("""
     }
     .stTabs [data-baseweb="tab-highlight"] { display: none; }
 
-    .sec-label {
+    /* Heading di Dalam Card */
+    .card-title {
         font-family: 'Playfair Display', serif;
-        font-size: 1.28rem;
+        font-size: 1.25rem;
         font-weight: 600;
         color: #3A2952;
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.25rem;
     }
-    .clean-card {
-        background-color: #FFFFFF;
-        border: 1px solid #EAE1F2;
-        border-radius: 16px;
-        padding: 1.25rem 1.4rem;
+    .card-subtitle {
+        font-size: 0.82rem;
+        color: #827099;
         margin-bottom: 1rem;
     }
-    .clean-card p {
-        font-size: 0.87rem;
-        line-height: 1.55;
-        color: #4A3D59;
-        margin-bottom: 0.75rem;
+
+    /* Full-Width Buttons */
+    div.stButton > button, div.stDownloadButton > button {
+        width: 100% !important;
+        border-radius: 11px !important;
+        font-weight: 600 !important;
+        font-size: 0.9rem !important;
+        padding: 0.68rem 1.2rem !important;
+        background-color: #5E437E !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        transition: all 0.2s ease !important;
     }
-    .clean-card p:last-child { margin-bottom: 0; }
-    .divider {
-        border: 0;
-        border-top: 1px solid #F0E8F6;
-        margin: 0.8rem 0;
+    div.stButton > button:hover, div.stDownloadButton > button:hover {
+        background-color: #493265 !important;
+        transform: translateY(-1px);
     }
+
+    /* Hint Box */
     .hint-note {
         background-color: #F4EEFA;
         border-left: 3px solid #6E5094;
         border-radius: 8px;
-        padding: 0.9rem 1.1rem;
-        margin-bottom: 1rem;
-        font-size: 0.92rem;
+        padding: 0.85rem 1rem;
+        margin: 0.7rem 0 1rem 0;
+        font-size: 0.9rem;
         color: #3A2952;
     }
-    .stButton > button, .stDownloadButton > button {
-        width: 100%;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.9rem;
-        padding: 0.65rem 1rem;
-        background-color: #5E437E;
-        color: #FFFFFF;
-        border: 1px solid #5E437E;
-    }
-    .stButton > button:hover, .stDownloadButton > button:hover {
-        background-color: #4A3366;
-        border-color: #4A3366;
-        color: #FFFFFF;
-    }
+
+    /* Metric Box */
     [data-testid="stMetric"] {
-        background-color: #FFFFFF;
+        background-color: #FAF8FC;
         border: 1px solid #EAE1F2;
         border-radius: 12px;
-        padding: 10px 14px;
+        padding: 10px 12px;
+    }
+
+    /* Animasi Pop-Up Surat */
+    @keyframes letterReveal {
+        0% {
+            opacity: 0;
+            transform: translateY(18px) scale(0.95);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+    @keyframes softGlow {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(125, 100, 158, 0.22); }
+        50% { box-shadow: 0 0 22px 4px rgba(125, 100, 158, 0.30); }
     }
     .popup-letter {
-        background: #FAF8FC;
+        background: linear-gradient(145deg, #FFFFFF 0%, #F6F1FC 100%);
         border: 1px solid #DFD2EC;
-        border-radius: 14px;
-        padding: 1.8rem 1.4rem;
+        border-radius: 16px;
+        padding: 2rem 1.4rem;
         text-align: center;
-        margin: 0.6rem 0 1.2rem 0;
+        margin: 0.5rem 0 1.2rem 0;
+        animation: letterReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards, softGlow 2.8s ease-in-out infinite;
+    }
+    .popup-letter-icon {
+        font-size: 1.8rem;
+        margin-bottom: 0.4rem;
     }
     .popup-letter-label {
-        font-size: 0.72rem;
-        letter-spacing: 2px;
+        font-size: 0.7rem;
+        letter-spacing: 2.2px;
         text-transform: uppercase;
         color: #7D649E;
-        font-weight: 600;
-        margin-bottom: 0.7rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
     }
     .popup-letter-text {
         font-family: 'Playfair Display', serif;
-        font-size: 1.45rem;
+        font-size: 1.5rem;
         font-weight: 600;
         color: #3A2952;
         word-wrap: break-word;
         line-height: 1.4;
-        letter-spacing: 1px;
+        letter-spacing: 0.8px;
     }
+
     @media (max-width: 768px) {
-        .block-container { padding-top: 1rem; padding-left: 0.85rem; padding-right: 0.85rem; }
-        .florist-hero { padding: 1.5rem 1.1rem; border-radius: 16px; }
-        .florist-title { font-size: 1.7rem; }
+        .block-container { padding-top: 0.9rem; padding-left: 0.8rem; padding-right: 0.8rem; }
+        .florist-hero { padding: 1.4rem 1rem; border-radius: 16px; }
+        .florist-title { font-size: 1.65rem; }
         .feature-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        .stTabs [data-baseweb="tab"] { padding: 8px 12px; font-size: 0.82rem; }
+        .stTabs [data-baseweb="tab"] { padding: 8px 12px; font-size: 0.8rem; }
+        [data-testid="stVerticalBlockBorderWrapper"] { padding: 1rem !important; }
     }
 </style>
 """, unsafe_allow_html=True)
 
-# 3. Fungsi Helper Kriptografi Lanjutan & Anti-Oracle (Silent Failure)
+# 3. Fungsi Efek Suara Lonceng / Chime Lembut (Web Audio API - tanpa file mp3)
+def play_chime_sound():
+    sound_html = """
+    <script>
+    (function() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            // Nada arpeggio lembut (C5 -> E5 -> G5 -> C6)
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+                gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.11 + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.75);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.11);
+                osc.stop(now + idx * 0.11 + 0.8);
+            });
+        } catch (e) {}
+    })();
+    </script>
+    """
+    components.html(sound_html, height=0, width=0)
+
+# 4. Helper Kriptografi & Anti-Oracle (Silent Failure)
 def derive_key_letters(raw_key: str) -> str:
     digest = hashlib.sha256(raw_key.strip().lower().encode("utf-8")).digest()
     return "".join(chr(65 + (b % 26)) for b in digest[:16])
@@ -230,11 +294,6 @@ def xor_reverse(b64_text: str, raw_key: str) -> str:
     return orig_bytes.decode("utf-8")
 
 def generate_decoy_text(hybrid_cipher: str, wrong_key: str) -> str:
-    """
-    Anti-Oracle / Plausible Deniability:
-    Jika kunci salah, JANGAN pernah tampilkan error 'Kunci salah'.
-    Hasilkan teks acak huruf kapital yang deterministik & mirip panjang pesan asli.
-    """
     seed = f"{hybrid_cipher}|{wrong_key.strip().lower()}".encode("utf-8")
     digest = hashlib.sha256(seed).digest()
     target_len = max(12, min(28, len(hybrid_cipher) // 2))
@@ -272,13 +331,8 @@ def unpack_and_verify(packed: str) -> dict:
     }
 
 def decrypt_silent(hybrid_cipher: str, raw_key: str) -> tuple[str, str]:
-    """
-    Dekripsi tanpa membocorkan kebenaran kunci.
-    Selalu mengembalikan (teks_hasil, ciphertext_tampilan).
-    """
     try:
         vig_cipher = xor_reverse(hybrid_cipher, raw_key)
-        # Validasi apakah hasil XOR adalah huruf kapital A-Z (format Vigenère asli)
         if not vig_cipher.isalpha() or not vig_cipher.isupper():
             decoy = generate_decoy_text(hybrid_cipher, raw_key)
             return decoy, decoy
@@ -333,23 +387,26 @@ def generate_lsb_diff_map(cover_img: Image.Image, stego_img: Image.Image) -> tup
     vis[mask] = [196, 154, 255]
     return Image.fromarray(vis, mode="RGB"), changed_count
 
-# 4. Pop-Up Modal untuk Menampilkan Pesan (Sama persis baik kunci benar maupun acak!)
+# 5. Pop-Up Modal dengan Animasi + Efek Suara + Balon
 @st.dialog("Isi Pesan Kartu", width="small")
 def show_secret_popup(display_text: str, cipher_preview: str, integrity_hash: str):
+    st.balloons()
+    play_chime_sound()
     st.markdown(f"""
     <div class="popup-letter">
-        <div class="popup-letter-label">Hasil Ekstraksi &amp; Dekripsi</div>
+        <div class="popup-letter-icon">✿</div>
+        <div class="popup-letter-label">Pesan Terbuka</div>
         <div class="popup-letter-text">{display_text}</div>
     </div>
     """, unsafe_allow_html=True)
-    with st.expander("Detail Teknis"):
+    with st.expander("Detail Kriptografi & Integritas"):
         st.caption(f"**Hash Integritas (SHA-256):** `{integrity_hash}`")
         st.caption("**Aliran Ciphertext:**")
         st.code(cipher_preview, language="text")
     if st.button("Tutup Kartu"):
         st.rerun()
 
-# 5. Header
+# 6. Header
 st.markdown("""
 <div class="florist-hero">
     <div class="florist-eyebrow">Digital &amp; Printable Keepsake</div>
@@ -379,254 +436,264 @@ st.markdown("""
 
 query_payload = st.query_params.get("p", "")
 
-# 6. Tabs Utama
+# 7. Tabs Utama
 tab_sender, tab_receiver = st.tabs(["Buat Kartu (Pengirim)", "Buka & Scan Kartu (Penerima)"])
 
 # ==============================================================================
-# TAB 1: PENGIRIM + LIVE STEGANOGRAPHY & PIXEL INSPECTOR
+# TAB 1: PENGIRIM
 # ==============================================================================
 with tab_sender:
-    col_form, col_preview = st.columns([1.02, 1], gap="large")
+    col_form, col_preview = st.columns([1.05, 1], gap="medium")
 
     with col_form:
-        st.markdown('<div class="sec-label">1. Rancang Kartu &amp; Pesan</div>', unsafe_allow_html=True)
-        uploaded_cover = st.file_uploader(
-            "Unggah Desain Kartu Ucapan (PNG / JPG)",
-            type=["png", "jpg", "jpeg"],
-            key="cover_uploader"
-        )
+        with st.container(border=True):
+            st.markdown('<div class="card-title">1. Rancang Kartu &amp; Pesan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="card-subtitle">Unggah desain kartu, tulis pesan rahasia, dan atur kunci.</div>', unsafe_allow_html=True)
 
-        # Info kapasitas piksel & LSB muncul otomatis begitu gambar diunggah
-        if uploaded_cover:
-            tmp_img = Image.open(uploaded_cover).convert("RGB")
-            w, h = tmp_img.size
-            total_channels = w * h * 3
-            max_chars = (total_channels - 32) // 8
-            st.caption(
-                f"Dimensi: **{w} × {h} px** · Total kanal RGB: **{total_channels:,}** · "
-                f"Kapasitas LSB maks: **{max_chars:,} karakter**"
+            uploaded_cover = st.file_uploader(
+                "Desain Kartu Ucapan (PNG / JPG)",
+                type=["png", "jpg", "jpeg"],
+                key="cover_uploader"
             )
 
-        plaintext_input = st.text_area(
-            "Pesan Rahasia",
-            placeholder="Contoh: HAIIISELAMATANNIV",
-            height=80
-        )
-        hint_input = st.text_input(
-            "Pertanyaan Kunci untuk Penerima (Opsional)",
-            placeholder="Contoh: Tanggal pertama kali kita bertemu?"
-        )
-        key_input = st.text_input(
-            "Jawaban / Kunci Rahasia",
-            type="password",
-            placeholder="Masukkan kata kunci"
-        )
+            if uploaded_cover:
+                tmp_img = Image.open(uploaded_cover).convert("RGB")
+                w, h = tmp_img.size
+                total_channels = w * h * 3
+                max_chars = (total_channels - 32) // 8
+                st.info(
+                    f"**Info Citra:** {w} × {h} px · Total kanal RGB: **{total_channels:,}** · "
+                    f"Kapasitas LSB maks: **{max_chars:,} karakter**"
+                )
 
-        use_timelock = st.checkbox("Aktifkan Time-Lock (buka pada tanggal tertentu)")
-        unlock_date_str = "OPEN"
-        if use_timelock:
-            picked_date = st.date_input("Tanggal Boleh Dibuka", value=date.today())
-            unlock_date_str = picked_date.strftime("%Y-%m-%d")
+            plaintext_input = st.text_area(
+                "Pesan Rahasia",
+                placeholder="Contoh: HAIIISELAMATANNIV",
+                height=80
+            )
 
-        app_url_base = st.text_input(
-            "Tautan Aplikasi (Untuk QR Cetak)",
-            value="https://app-message-bouquet-dxbyrj4vx6gzivf7e8ko89.streamlit.app",
-            help="Ganti dengan link Streamlit Cloud kamu yang aktif agar QR bisa di-scan langsung."
-        )
-        btn_embed = st.button("Enkripsi & Buat Kartu")
+            c_hint, c_key = st.columns(2)
+            with c_hint:
+                hint_input = st.text_input(
+                    "Pertanyaan Kunci (Opsional)",
+                    placeholder="Tanggal ketemu?"
+                )
+            with c_key:
+                key_input = st.text_input(
+                    "Jawaban / Kunci Rahasia",
+                    type="password",
+                    placeholder="Kata kunci"
+                )
+
+            use_timelock = st.checkbox("Aktifkan Time-Lock (buka pada tanggal tertentu)")
+            unlock_date_str = "OPEN"
+            if use_timelock:
+                picked_date = st.date_input("Tanggal Boleh Dibuka", value=date.today())
+                unlock_date_str = picked_date.strftime("%Y-%m-%d")
+
+            app_url_base = st.text_input(
+                "Tautan Aplikasi (Untuk QR Cetak)",
+                value="https://app-message-bouquet-dxbyrj4vx6gzivf7e8ko89.streamlit.app",
+                help="Link Streamlit Cloud kamu agar QR bisa langsung di-scan."
+            )
+            btn_embed = st.button("Enkripsi & Buat Kartu")
 
     with col_preview:
-        st.markdown('<div class="sec-label">2. Pratinjau &amp; Analisis Steganografi</div>', unsafe_allow_html=True)
-        if btn_embed:
-            if not uploaded_cover or not plaintext_input or not key_input:
-                st.warning("Lengkapi gambar kartu, pesan rahasia, dan kunci terlebih dahulu.")
+        with st.container(border=True):
+            st.markdown('<div class="card-title">2. Pratinjau &amp; Analisis Steganografi</div>', unsafe_allow_html=True)
+            st.markdown('<div class="card-subtitle">Hasil kartu digital, kartu QR cetak, serta peta bit LSB.</div>', unsafe_allow_html=True)
+
+            if btn_embed:
+                if not uploaded_cover or not plaintext_input or not key_input:
+                    st.warning("Lengkapi gambar kartu, pesan rahasia, dan kunci terlebih dahulu.")
+                else:
+                    try:
+                        cover_img = Image.open(uploaded_cover).convert("RGB")
+                        packed_payload, vig_cipher = pack_payload(
+                            plaintext_input, key_input, hint_input, unlock_date_str
+                        )
+
+                        stego_img = embed_lsb(cover_img, packed_payload)
+                        mse_val, psnr_val = calculate_metrics(cover_img, stego_img)
+
+                        payload_bytes = len(packed_payload.encode("utf-8"))
+                        total_bits_used = 32 + (payload_bytes * 8)
+                        total_channels = cover_img.size[0] * cover_img.size[1] * 3
+                        usage_pct = (total_bits_used / total_channels) * 100
+                        diff_img, changed_bits = generate_lsb_diff_map(cover_img, stego_img)
+
+                        scan_link = f"{app_url_base.rstrip('/')}/?p={quote(packed_payload)}"
+                        printable_img = attach_qr_for_print(cover_img, scan_link)
+
+                        m1, m2 = st.columns(2)
+                        m1.metric("Nilai MSE", f"{mse_val:.6f}")
+                        m2.metric("Nilai PSNR", f"{psnr_val:.2f} dB")
+                        m3, m4 = st.columns(2)
+                        m3.metric("Bit Terpakai", f"{total_bits_used:,}")
+                        m4.metric("Bit Berubah", f"{changed_bits:,}")
+
+                        sub_dig, sub_prt, sub_xray = st.tabs([
+                            "Digital (PNG)",
+                            "Cetak (QR)",
+                            "X-Ray LSB"
+                        ])
+
+                        with sub_dig:
+                            st.image(stego_img, caption="Kirim sebagai Dokumen agar bit LSB tetap utuh", use_container_width=True)
+                            buf_stego = io.BytesIO()
+                            stego_img.save(buf_stego, format="PNG")
+                            st.download_button(
+                                "Unduh Kartu Digital (PNG)",
+                                data=buf_stego.getvalue(),
+                                file_name="stego_bouquet_digital.png",
+                                mime="image/png"
+                            )
+
+                        with sub_prt:
+                            st.image(printable_img, caption="Cetak kartu ini lalu tempel di buket bunga", use_container_width=True)
+                            buf_print = io.BytesIO()
+                            printable_img.save(buf_print, format="PNG")
+                            st.download_button(
+                                "Unduh Kartu Cetak (QR)",
+                                data=buf_print.getvalue(),
+                                file_name="bouquet_print_qr.png",
+                                mime="image/png"
+                            )
+
+                        with sub_xray:
+                            st.image(
+                                diff_img,
+                                caption=f"Peta X-Ray Bit LSB: {changed_bits:,} kanal berubah dari {total_channels:,} ({usage_pct:.4f}%)",
+                                use_container_width=True
+                            )
+                            c_flat = np.array(cover_img, dtype=np.uint8).flatten()
+                            s_flat = np.array(stego_img, dtype=np.uint8).flatten()
+                            sample_rows = []
+                            for i in range(6):
+                                orig_v, stego_v = int(c_flat[i]), int(s_flat[i])
+                                sample_rows.append({
+                                    "Kanal": f"#{i}",
+                                    "Asli": f"{orig_v} ({format(orig_v, '08b')})",
+                                    "Stego": f"{stego_v} ({format(stego_v, '08b')})",
+                                    "Status": "Berubah" if orig_v != stego_v else "Tetap"
+                                })
+                            st.dataframe(sample_rows, use_container_width=True, hide_index=True)
+
+                        with st.expander("Detail Kriptografi (Vigenère, XOR, SHA-256)"):
+                            st.caption(f"**Header Biner (32-bit):** `{format(payload_bytes, '032b')}`")
+                            st.caption("**Ciphertext Vigenère:**")
+                            st.code(vig_cipher, language="text")
+                            st.caption(f"**Hash SHA-256:** `{packed_payload.split('~')[-1]}`")
+
+                    except Exception as e:
+                        st.error(f"Terjadi kesalahan: {e}")
             else:
-                try:
-                    cover_img = Image.open(uploaded_cover).convert("RGB")
-                    packed_payload, vig_cipher = pack_payload(
-                        plaintext_input, key_input, hint_input, unlock_date_str
-                    )
-
-                    stego_img = embed_lsb(cover_img, packed_payload)
-                    mse_val, psnr_val = calculate_metrics(cover_img, stego_img)
-
-                    payload_bytes = len(packed_payload.encode("utf-8"))
-                    total_bits_used = 32 + (payload_bytes * 8)
-                    total_channels = cover_img.size[0] * cover_img.size[1] * 3
-                    usage_pct = (total_bits_used / total_channels) * 100
-                    diff_img, changed_bits = generate_lsb_diff_map(cover_img, stego_img)
-
-                    scan_link = f"{app_url_base.rstrip('/')}/?p={quote(packed_payload)}"
-                    printable_img = attach_qr_for_print(cover_img, scan_link)
-
-                    m1, m2, m3, m4 = st.columns(4)
-                    m1.metric("MSE", f"{mse_val:.6f}")
-                    m2.metric("PSNR", f"{psnr_val:.2f} dB")
-                    m3.metric("Bit Terpakai", f"{total_bits_used:,}")
-                    m4.metric("Bit Berubah", f"{changed_bits:,}")
-
-                    sub_dig, sub_prt, sub_xray = st.tabs([
-                        "Digital (LSB PNG)",
-                        "Cetak (QR Code)",
-                        "X-Ray Piksel & LSB"
-                    ])
-
-                    with sub_dig:
-                        st.image(stego_img, caption="Kirim sebagai Dokumen agar bit LSB tetap utuh", use_container_width=True)
-                        buf_stego = io.BytesIO()
-                        stego_img.save(buf_stego, format="PNG")
-                        st.download_button(
-                            "Unduh Kartu Digital (PNG)",
-                            data=buf_stego.getvalue(),
-                            file_name="stego_bouquet_digital.png",
-                            mime="image/png"
-                        )
-
-                    with sub_prt:
-                        st.image(printable_img, caption="Cetak kartu ini lalu tempel di buket bunga", use_container_width=True)
-                        buf_print = io.BytesIO()
-                        printable_img.save(buf_print, format="PNG")
-                        st.download_button(
-                            "Unduh Kartu Cetak (QR)",
-                            data=buf_print.getvalue(),
-                            file_name="bouquet_print_qr.png",
-                            mime="image/png"
-                        )
-
-                    with sub_xray:
-                        st.image(
-                            diff_img,
-                            caption=f"Peta X-Ray Bit LSB: {changed_bits:,} kanal berubah dari {total_channels:,} ({usage_pct:.4f}% kapasitas)",
-                            use_container_width=True
-                        )
-                        c_flat = np.array(cover_img, dtype=np.uint8).flatten()
-                        s_flat = np.array(stego_img, dtype=np.uint8).flatten()
-                        st.markdown("**Sampel Perubahan Piksel & Bit LSB (6 Kanal Pertama):**")
-                        sample_rows = []
-                        for i in range(6):
-                            orig_v, stego_v = int(c_flat[i]), int(s_flat[i])
-                            sample_rows.append({
-                                "Indeks Kanal": f"#{i}",
-                                "Piksel Asli": f"{orig_v} ({format(orig_v, '08b')})",
-                                "Piksel Stego": f"{stego_v} ({format(stego_v, '08b')})",
-                                "Status Bit": "Berubah" if orig_v != stego_v else "Tetap"
-                            })
-                        st.dataframe(sample_rows, use_container_width=True, hide_index=True)
-
-                    with st.expander("Detail Kriptografi (Vigenère, XOR, SHA-256)"):
-                        st.caption(f"**Header Biner (32-bit panjang {payload_bytes} byte):** `{format(payload_bytes, '032b')}`")
-                        st.caption("**Ciphertext Vigenère (Kunci SHA-256):**")
-                        st.code(vig_cipher, language="text")
-                        st.caption(f"**Hash Integritas SHA-256:** `{packed_payload.split('~')[-1]}`")
-
-                except Exception as e:
-                    st.error(f"Terjadi kesalahan: {e}")
-        else:
-            st.markdown("""
-            <div class="clean-card">
-                <p>Unggah gambar kartu di panel kiri untuk melihat <b>kapasitas piksel dan batas karakter LSB</b> secara otomatis.</p>
-                <hr class="divider">
-                <p>Setelah menekan <b>Enkripsi &amp; Buat Kartu</b>, akan muncul:<br>
-                • Kartu <b>Digital (PNG)</b> dengan nilai MSE &amp; PSNR<br>
-                • Kartu <b>Cetak (QR Code)</b> untuk ditempel di buket fisik<br>
-                • <b>Peta X-Ray Bit LSB</b> &amp; tabel perbandingan biner piksel</p>
-            </div>
-            """, unsafe_allow_html=True)
+                if uploaded_cover:
+                    st.image(uploaded_cover, caption="Pratinjau desain kartu kamu", use_container_width=True)
+                else:
+                    st.markdown("""
+                    <div style="background:#FAF8FC; border:1px dashed #DFD2EC; border-radius:14px; padding:2.5rem 1.2rem; text-align:center; color:#7D649E;">
+                        <div style="font-size:1.8rem; margin-bottom:0.4rem;">✿</div>
+                        <div style="font-weight:600; color:#4B3863;">Belum ada kartu yang dibuat</div>
+                        <div style="font-size:0.82rem; margin-top:0.35rem;">
+                            Unggah gambar kartu di kiri lalu klik <b>Enkripsi &amp; Buat Kartu</b> untuk melihat hasil steganografi, QR cetak, dan X-Ray bit LSB.
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
 
 # ==============================================================================
-# TAB 2: PENERIMA (KAMERA SCAN QR + FILE LSB + ANTI-ORACLE SILENT FAILURE)
+# TAB 2: PENERIMA
 # ==============================================================================
 with tab_receiver:
-    col_rec_left, col_rec_right = st.columns([1.05, 1], gap="large")
+    col_rec_left, col_rec_right = st.columns([1.05, 1], gap="medium")
 
     with col_rec_left:
-        active_payload = query_payload
+        with st.container(border=True):
+            st.markdown('<div class="card-title">Buka Kartu Ucapan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="card-subtitle">Scan QR kartu fisik lewat kamera atau unggah file digital PNG.</div>', unsafe_allow_html=True)
 
-        if not active_payload:
-            mode_buka = st.radio(
-                "Pilih Cara Membuka Kartu:",
-                ["Kamera Scan QR (Kartu Fisik)", "Unggah File Digital (LSB PNG)"],
-                horizontal=True
-            )
+            active_payload = query_payload
 
-            # OPSI A: KAMERA SCAN QR
-            if mode_buka == "Kamera Scan QR (Kartu Fisik)":
-                st.markdown('<div class="sec-label">Arahkan QR Kartu ke Kamera</div>', unsafe_allow_html=True)
-                cam_photo = st.camera_input("Foto QR Code pada kartu ucapan buket")
-                if cam_photo is not None:
-                    cam_img = Image.open(cam_photo)
-                    qr_text = decode_qr_from_image(cam_img)
-                    if not qr_text:
-                        st.warning("QR Code belum terbaca. Pastikan QR berada di tengah, terang, dan tidak buram lalu foto ulang.")
-                    else:
-                        if "?p=" in qr_text:
-                            parsed = urlparse(qr_text)
-                            qs = parse_qs(parsed.query)
-                            active_payload = qs.get("p", [""])[0]
-                        else:
-                            active_payload = qr_text
-                        st.success("QR Code berhasil dipindai!")
-
-            # OPSI B: UPLOAD FILE PNG LSB
-            else:
-                st.markdown('<div class="sec-label">Unggah File Stego-Image PNG</div>', unsafe_allow_html=True)
-                uploaded_stego = st.file_uploader(
-                    "Unggah Kartu Stego-Image PNG",
-                    type=["png"],
-                    key="stego_uploader"
+            if not active_payload:
+                mode_buka = st.radio(
+                    "Pilih metode:",
+                    ["Kamera Scan QR (Kartu Fisik)", "Unggah File Digital (LSB PNG)"],
+                    horizontal=True
                 )
-                if uploaded_stego:
-                    try:
-                        stego_in = Image.open(uploaded_stego).convert("RGB")
-                        active_payload = extract_lsb(stego_in)
-                    except Exception as e:
-                        st.error(f"Gagal mengekstrak data dari gambar: {e}")
 
-        # Jika payload berhasil didapat (dari URL QR, Kamera, atau LSB PNG)
-        if active_payload:
-            try:
-                info = unpack_and_verify(active_payload)
-                if not info["is_valid"]:
-                    st.error("Peringatan Integritas: Data pada kartu terindikasi telah diubah.")
-                else:
-                    st.success("Integritas kartu terverifikasi (SHA-256).")
-                    if info["hint"]:
-                        st.markdown(
-                            f'<div class="hint-note"><b>Pertanyaan Kunci:</b><br>{info["hint"]}</div>',
-                            unsafe_allow_html=True
-                        )
-
-                    locked = False
-                    if info["unlock_date"] != "OPEN":
-                        target = datetime.strptime(info["unlock_date"], "%Y-%m-%d").date()
-                        if date.today() < target:
-                            locked = True
-                            sisa = (target - date.today()).days
-                            st.warning(f"Time-Lock aktif. Pesan baru dapat dibuka pada {info['unlock_date']} ({sisa} hari lagi).")
-
-                    if not locked:
-                        rec_key = st.text_input("Jawaban / Kunci Rahasia", type="password", key="rec_key_input")
-                        if st.button("Buka Pesan Rahasia"):
-                            if not rec_key:
-                                st.warning("Masukkan kata kunci terlebih dahulu.")
+                if mode_buka == "Kamera Scan QR (Kartu Fisik)":
+                    cam_photo = st.camera_input("Arahkan QR Code pada kartu ke kamera")
+                    if cam_photo is not None:
+                        cam_img = Image.open(cam_photo)
+                        qr_text = decode_qr_from_image(cam_img)
+                        if not qr_text:
+                            st.warning("QR Code belum terbaca. Pastikan pencahayaan terang & posisi fokus lalu foto ulang.")
+                        else:
+                            if "?p=" in qr_text:
+                                parsed = urlparse(qr_text)
+                                qs = parse_qs(parsed.query)
+                                active_payload = qs.get("p", [""])[0]
                             else:
-                                # Silent Failure: Jika kunci salah, tampilkan teks acak di dalam pop-up yang sama!
-                                result_text, cipher_view = decrypt_silent(info["hybrid_cipher"], rec_key)
-                                show_secret_popup(result_text, cipher_view, info["sig"])
-            except Exception as e:
-                st.error(f"Format data kartu tidak dapat dibaca: {e}")
+                                active_payload = qr_text
+                            st.success("QR Code berhasil dipindai!")
+                else:
+                    uploaded_stego = st.file_uploader(
+                        "Unggah Kartu Stego-Image PNG",
+                        type=["png"],
+                        key="stego_uploader"
+                    )
+                    if uploaded_stego:
+                        try:
+                            stego_in = Image.open(uploaded_stego).convert("RGB")
+                            active_payload = extract_lsb(stego_in)
+                        except Exception as e:
+                            st.error(f"Gagal mengekstrak data dari gambar: {e}")
+
+            if active_payload:
+                try:
+                    info = unpack_and_verify(active_payload)
+                    if not info["is_valid"]:
+                        st.error("Peringatan Integritas: Data pada kartu terindikasi telah diubah.")
+                    else:
+                        st.success("Integritas kartu terverifikasi (SHA-256).")
+                        if info["hint"]:
+                            st.markdown(
+                                f'<div class="hint-note"><b>Pertanyaan Kunci:</b><br>{info["hint"]}</div>',
+                                unsafe_allow_html=True
+                            )
+
+                        locked = False
+                        if info["unlock_date"] != "OPEN":
+                            target = datetime.strptime(info["unlock_date"], "%Y-%m-%d").date()
+                            if date.today() < target:
+                                locked = True
+                                sisa = (target - date.today()).days
+                                st.warning(f"Time-Lock aktif. Pesan baru dapat dibuka pada {info['unlock_date']} ({sisa} hari lagi).")
+
+                        if not locked:
+                            rec_key = st.text_input("Jawaban / Kunci Rahasia", type="password", key="rec_key_input")
+                            if st.button("Buka Pesan Rahasia"):
+                                if not rec_key:
+                                    st.warning("Masukkan kata kunci terlebih dahulu.")
+                                else:
+                                    result_text, cipher_view = decrypt_silent(info["hybrid_cipher"], rec_key)
+                                    show_secret_popup(result_text, cipher_view, info["sig"])
+                except Exception as e:
+                    st.error(f"Format data kartu tidak dapat dibaca: {e}")
 
     with col_rec_right:
-        st.markdown('<div class="sec-label">Keamanan &amp; Cara Kerja</div>', unsafe_allow_html=True)
-        st.markdown("""
-        <div class="clean-card">
-            <p><b>Proteksi Anti-Oracle (Silent Failure)</b><br>
-            Sistem <b>tidak pernah</b> menampilkan notifikasi <i>"Kunci salah"</i>. Jika kata kunci yang dimasukkan keliru, pop-up tetap terbuka namun menampilkan rangkaian karakter acak untuk mencegah penyerang menebak kunci.</p>
-            <hr class="divider">
-            <p><b>Kamera Scan QR (Kartu Fisik)</b><br>
-            Gunakan opsi kamera di panel kiri untuk memindai QR Code pada kartu buket fisik secara langsung melalui browser HP atau laptop.</p>
-            <hr class="divider">
-            <p><b>File Digital (LSB PNG)</b><br>
-            Unggah file <code>.png</code> untuk mengekstrak bit tersembunyi dan memverifikasi sidik jari SHA-256.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<div class="card-title">Panduan &amp; Keamanan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="card-subtitle">Bagaimana sistem menjaga kerahasiaan pesan kamu.</div>', unsafe_allow_html=True)
+            st.markdown("""
+            **Proteksi Anti-Oracle (Silent Failure)**  
+            Sistem tidak pernah menampilkan pesan *"Kunci salah"*. Jika kata kunci keliru, pop-up tetap terbuka namun menampilkan karakter acak deterministik agar penyerang tidak bisa menebak kunci.
+
+            ---
+            **Kamera Scan QR (Kartu Fisik)**  
+            Arahkan kamera ke QR Code pada buket bunga fisik. Data terenkripsi akan langsung terbaca tanpa keluar dari halaman ini.
+
+            ---
+            **File Digital (LSB PNG)**  
+            Unggah file `.png` untuk mengekstrak bit tersembunyi sekaligus memverifikasi keaslian hash SHA-256.
+            """)
