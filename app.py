@@ -276,7 +276,7 @@ def play_chime_sound():
     """
     components.html(sound_html, height=0, width=0)
 
-# 4. Helper Kriptografi & Anti-Oracle (Silent Failure)
+# 4. Helper Kriptografi & Anti-Oracle (Silent Failure di belakang layar)
 def derive_key_letters(raw_key: str) -> str:
     digest = hashlib.sha256(raw_key.strip().lower().encode("utf-8")).digest()
     return "".join(chr(65 + (b % 26)) for b in digest[:16])
@@ -416,8 +416,8 @@ st.markdown("""
 
 <div class="feature-strip">
     <div class="feature-item">
-        <div class="feature-item-title">Anti-Oracle Key</div>
-        <div class="feature-item-sub">Kunci salah → Teks acak</div>
+        <div class="feature-item-title">Enkripsi Hibrida</div>
+        <div class="feature-item-sub">Vigenère &amp; XOR</div>
     </div>
     <div class="feature-item">
         <div class="feature-item-title">X-Ray LSB 24-bit</div>
@@ -681,7 +681,7 @@ with tab_receiver:
                 except Exception as e:
                     st.error(f"Format data kartu tidak dapat dibaca: {e}")
 
-  with col_rec_right:
+    with col_rec_right:
         with st.container(border=True):
             st.markdown('<div class="card-title">Panduan Membuka Kartu</div>', unsafe_allow_html=True)
             st.markdown('<div class="card-subtitle">Ikuti langkah berikut untuk melihat isi pesan pada buket.</div>', unsafe_allow_html=True)
