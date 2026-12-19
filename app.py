@@ -681,19 +681,19 @@ with tab_receiver:
                 except Exception as e:
                     st.error(f"Format data kartu tidak dapat dibaca: {e}")
 
-    with col_rec_right:
+  with col_rec_right:
         with st.container(border=True):
-            st.markdown('<div class="card-title">Panduan &amp; Keamanan</div>', unsafe_allow_html=True)
-            st.markdown('<div class="card-subtitle">Bagaimana sistem menjaga kerahasiaan pesan kamu.</div>', unsafe_allow_html=True)
+            st.markdown('<div class="card-title">Panduan Membuka Kartu</div>', unsafe_allow_html=True)
+            st.markdown('<div class="card-subtitle">Ikuti langkah berikut untuk melihat isi pesan pada buket.</div>', unsafe_allow_html=True)
             st.markdown("""
-            **Proteksi Anti-Oracle (Silent Failure)**  
-            Sistem tidak pernah menampilkan pesan *"Kunci salah"*. Jika kata kunci keliru, pop-up tetap terbuka namun menampilkan karakter acak deterministik agar penyerang tidak bisa menebak kunci.
-
-            ---
             **Kamera Scan QR (Kartu Fisik)**  
-            Arahkan kamera ke QR Code pada buket bunga fisik. Data terenkripsi akan langsung terbaca tanpa keluar dari halaman ini.
+            Arahkan kamera HP atau laptop ke QR Code pada kartu buket fisik. Pastikan pencahayaan cukup dan gambar tidak buram.
 
             ---
             **File Digital (LSB PNG)**  
-            Unggah file `.png` untuk mengekstrak bit tersembunyi sekaligus memverifikasi keaslian hash SHA-256.
+            Unggah file `.png` asli yang kamu terima (bukan hasil screenshot atau foto ulang) agar data di dalam kartu tetap terbaca utuh.
+
+            ---
+            **Kunci Rahasia**  
+            Masukkan kata kunci atau jawaban dari pertanyaan yang tertera, lalu tekan **Buka Pesan Rahasia**.
             """)
