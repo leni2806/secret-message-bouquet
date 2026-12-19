@@ -1,312 +1,483 @@
-import io
 import streamlit as st
 from PIL import Image, ImageDraw
-from vigenere import vigenere_encrypt, vigenere_decrypt, normalize_text
-from lsb import embed_lsb, extract_lsb
-from metrics import calculate_metrics
+import io
+import qrcode
+import hashlib
+import base64
+from datetime import datetime, date
+from urllib.parse import quote
 
+# Import modul kamu yang sudah ada
+from vigenere import encrypt_vigenere, decrypt_vigenere
+from lsb import embed_message, extract_message
+from metrics import calculate_mse, calculate_psnr
+
+# 1. Konfigurasi Halaman
 st.set_page_config(
-    page_title="Secret Message Bouquet | Hybrid Crypto-Stego",
+    page_title="Secret Message Bouquet",
     page_icon="💐",
-    layout="centered"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
-# ================= CUSTOM PROFESSIONAL CSS =================
+# 2. Custom CSS Proporsional & Estetis (Pastel Warm Cream & Dusty Rose)
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
-
-/* Background & Typography */
-html, body, [class*="css"] {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.stApp {
-    background: linear-gradient(135deg, #fdf8f5 0%, #f6ebe6 50%, #efe2dc 100%);
-    color: #3d2c2e;
-}
-
-/* Main Container Card */
-.block-container {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(12px);
-    border-radius: 24px;
-    padding: 2.5rem 2.5rem 3rem 2.5rem !important;
-    margin-top: 2rem;
-    margin-bottom: 2rem;
-    box-shadow: 0 20px 45px rgba(92, 61, 66, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.9);
-}
-
-/* Header Hero Banner */
-.hero-box {
-    background: linear-gradient(135deg, #6d4c41 0%, #8d6e63 55%, #a1887f 100%);
-    padding: 28px 24px;
-    border-radius: 18px;
-    color: #ffffff;
-    text-align: center;
-    margin-bottom: 24px;
-    box-shadow: 0 10px 25px rgba(109, 76, 65, 0.22);
-}
-.hero-badge {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.18);
-    padding: 4px 14px;
-    border-radius: 50px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-}
-.hero-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 2.1rem;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: 0.3px;
-}
-.hero-sub {
-    font-size: 0.92rem;
-    opacity: 0.92;
-    margin-top: 6px;
-    margin-bottom: 0;
-}
-
-/* Custom Tabs */
-.stTabs [data-baseweb="tab-list"] {
-    gap: 10px;
-    background-color: #f3eae6;
-    padding: 6px;
-    border-radius: 14px;
-}
-.stTabs [data-baseweb="tab"] {
-    height: 44px;
-    border-radius: 10px;
-    font-weight: 600;
-    color: #6d4c41;
-    padding: 0 18px;
-    transition: all 0.2s ease;
-}
-.stTabs [aria-selected="true"] {
-    background-color: #ffffff !important;
-    color: #5d4037 !important;
-    box-shadow: 0 4px 12px rgba(93, 64, 55, 0.1);
-}
-
-/* Inputs & Textareas */
-.stTextInput > div > div > input,
-.stTextArea > div > div > textarea {
-    border-radius: 12px !important;
-    border: 1.5px solid #e0d2cc !important;
-    background-color: #fffdfc !important;
-    padding: 10px 14px !important;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-.stTextInput > div > div > input:focus,
-.stTextArea > div > div > textarea:focus {
-    border-color: #8d6e63 !important;
-    box-shadow: 0 0 0 3px rgba(141, 110, 99, 0.15) !important;
-}
-
-/* File Uploader */
-[data-testid="stFileUploader"] {
-    background-color: #faf5f2;
-    border: 1.5px dashed #c7b2a9;
-    border-radius: 14px;
-    padding: 12px;
-}
-
-/* Primary Buttons */
-.stButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #795548 0%, #5d4037 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 12px !important;
-    padding: 0.65rem 1.2rem !important;
-    font-weight: 600 !important;
-    font-size: 1rem !important;
-    letter-spacing: 0.3px;
-    box-shadow: 0 8px 20px rgba(93, 64, 55, 0.25) !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
-}
-.stButton > button[kind="primary"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 24px rgba(93, 64, 55, 0.32) !important;
-}
-
-/* Download Button */
-.stDownloadButton > button {
-    background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%) !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 12px !important;
-    font-weight: 600 !important;
-    padding: 0.6rem 1.2rem !important;
-    box-shadow: 0 6px 18px rgba(46, 125, 50, 0.25) !important;
-}
-
-/* Metric Cards */
-[data-testid="stMetric"] {
-    background: #faf5f2;
-    border: 1px solid #eadcd6;
-    padding: 16px 20px;
-    border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-}
-
-/* Secret Message Result Card */
-.secret-card {
-    background: linear-gradient(135deg, #fff9f5 0%, #f8ece6 100%);
-    border-left: 5px solid #795548;
-    border-radius: 14px;
-    padding: 20px 24px;
-    margin-top: 14px;
-    margin-bottom: 12px;
-    box-shadow: 0 8px 20px rgba(121, 85, 72, 0.08);
-}
-.secret-label {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #8d6e63;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
-.secret-text {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #3e2723;
-    word-break: break-word;
-    letter-spacing: 0.5px;
-}
+    .stApp {
+        background-color: #FAF6F3;
+        color: #3E2723;
+    }
+    .block-container {
+        max-width: 1120px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+    .hero-card {
+        background: linear-gradient(135deg, #FFFFFF 0%, #FDF2F0 100%);
+        border: 1px solid #EBDAD3;
+        border-radius: 18px;
+        padding: 2rem 2.2rem;
+        text-align: center;
+        margin-bottom: 1.6rem;
+        box-shadow: 0 4px 16px rgba(109, 76, 65, 0.05);
+    }
+    .hero-title {
+        font-size: 2.15rem;
+        font-weight: 800;
+        color: #4A3228;
+        margin: 0;
+        letter-spacing: -0.5px;
+    }
+    .hero-sub {
+        font-size: 0.98rem;
+        color: #8D6E63;
+        margin-top: 0.5rem;
+    }
+    .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 1rem;
+    }
+    .badge {
+        background-color: #F3E9E4;
+        color: #5D4037;
+        border: 1px solid #E2D1C9;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    .panel-card {
+        background-color: #FFFFFF;
+        border: 1px solid #EBDAD3;
+        border-radius: 16px;
+        padding: 1.35rem 1.45rem;
+        box-shadow: 0 3px 12px rgba(109, 76, 65, 0.04);
+        margin-bottom: 1rem;
+    }
+    .hint-box {
+        background-color: #FDF2F0;
+        border-left: 4px solid #C8A297;
+        border-radius: 8px;
+        padding: 0.9rem 1.1rem;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+        color: #4A3228;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 1.2rem;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: #F3E9E4;
+        border-radius: 12px;
+        padding: 10px 22px;
+        font-weight: 600;
+        color: #5D4037;
+        border: 1px solid #E5D5CE;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: #8D6E63 !important;
+        color: #FFFFFF !important;
+        border-color: #8D6E63 !important;
+    }
+    .stButton > button, .stDownloadButton > button {
+        width: 100%;
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 0.65rem 1rem;
+        background-color: #8D6E63;
+        color: #FFFFFF;
+        border: none;
+        transition: all 0.2s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        background-color: #6D4C41;
+        color: #FFFFFF;
+        transform: translateY(-1px);
+    }
+    [data-testid="stMetric"] {
+        background-color: #FAF6F3;
+        border: 1px solid #EBDAD3;
+        border-radius: 12px;
+        padding: 12px 16px;
+    }
+    .popup-message-box {
+        background: linear-gradient(135deg, #FFFDFB 0%, #FDF2F0 100%);
+        border: 2px dashed #C8A297;
+        border-radius: 16px;
+        padding: 1.8rem;
+        text-align: center;
+        margin: 0.8rem 0 1.2rem 0;
+    }
+    .popup-text {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #4A3228;
+        word-wrap: break-word;
+    }
 </style>
 """, unsafe_allow_html=True)
 
-def generate_sample_bouquet_card() -> Image.Image:
-    """Membuat sampel kartu ucapan buket digital gradasi estetis (PNG 24-bit)."""
-    width, height = 600, 800
-    img = Image.new("RGB", (width, height))
-    draw = ImageDraw.Draw(img)
-    for y in range(height):
-        r = int(245 - (y / height) * 35)
-        g = int(225 - (y / height) * 45)
-        b = int(230 - (y / height) * 30)
-        draw.line([(0, y), (width, y)], fill=(r, g, b))
-    draw.rectangle([30, 30, width - 30, height - 30], outline=(180, 120, 140), width=4)
-    draw.ellipse([200, 220, 400, 420], fill=(235, 160, 180), outline=(190, 100, 130), width=3)
-    draw.polygon([(230, 390), (370, 390), (300, 580)], fill=(215, 185, 150))
-    return img
+# 3. Fungsi Helper Kriptografi Lanjutan (SHA-256 + Hybrid XOR + Time-Lock)
+def derive_key_letters(raw_key: str) -> str:
+    """Turunkan kunci huruf A-Z dari hash SHA-256 agar konsisten dengan Vigenère."""
+    digest = hashlib.sha256(raw_key.strip().lower().encode("utf-8")).digest()
+    return "".join(chr(65 + (b % 26)) for b in digest[:16])
 
-# ================= HERO HEADER =================
+def xor_transform(text: str, raw_key: str) -> str:
+    """Lapis tambahan Hybrid XOR berbasis SHA-256 agar kebal analisis frekuensi."""
+    key_bytes = hashlib.sha256(raw_key.strip().lower().encode("utf-8")).digest()
+    text_bytes = text.encode("utf-8")
+    xored = bytes([b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(text_bytes)])
+    return base64.urlsafe_b64encode(xored).decode("ascii")
+
+def xor_reverse(b64_text: str, raw_key: str) -> str:
+    """Balikkan proses Hybrid XOR."""
+    key_bytes = hashlib.sha256(raw_key.strip().lower().encode("utf-8")).digest()
+    xored = base64.urlsafe_b64decode(b64_text.encode("ascii"))
+    orig_bytes = bytes([b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(xored)])
+    return orig_bytes.decode("utf-8")
+
+def compute_integrity_hash(data: str) -> str:
+    """Sidik jari digital SHA-256 (10 hex char) untuk deteksi manipulasi (tamper-proof)."""
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()[:10]
+
+def pack_payload(plaintext: str, raw_key: str, hint: str, unlock_date_str: str) -> tuple[str, str]:
+    """
+    Enkripsi berlapis:
+    1) Vigenère Cipher (menggunakan kunci turunan SHA-256)
+    2) Hybrid XOR (berbasis SHA-256)
+    3) Tambahkan Metadata: hint | unlock_date | tamper-proof SHA-256 hash
+    """
+    vig_key = derive_key_letters(raw_key)
+    vig_cipher = encrypt_vigenere(plaintext, vig_key)
+    hybrid_cipher = xor_transform(vig_cipher, raw_key)
+    sig = compute_integrity_hash(f"{hybrid_cipher}|{hint}|{unlock_date_str}")
+
+    # Format aman URL & ASCII untuk LSB + QR
+    hint_b64 = base64.urlsafe_b64encode(hint.encode("utf-8")).decode("ascii") if hint else "NONE"
+    packed = f"{hybrid_cipher}~{hint_b64}~{unlock_date_str}~{sig}"
+    return packed, vig_cipher
+
+def unpack_and_verify(packed: str) -> dict:
+    """Pisahkan payload dan verifikasi integritas SHA-256."""
+    parts = packed.split("~")
+    if len(parts) != 4:
+        raise ValueError("Format payload tidak valid atau gambar bukan hasil Secret Message Bouquet.")
+    hybrid_cipher, hint_b64, unlock_date_str, sig = parts
+    hint = "" if hint_b64 == "NONE" else base64.urlsafe_b64decode(hint_b64.encode("ascii")).decode("utf-8")
+    expected_sig = compute_integrity_hash(f"{hybrid_cipher}|{hint}|{unlock_date_str}")
+    is_valid = (sig == expected_sig)
+    return {
+        "hybrid_cipher": hybrid_cipher,
+        "hint": hint,
+        "unlock_date": unlock_date_str,
+        "sig": sig,
+        "is_valid": is_valid
+    }
+
+def decrypt_payload(hybrid_cipher: str, raw_key: str) -> tuple[str, str]:
+    vig_cipher = xor_reverse(hybrid_cipher, raw_key)
+    vig_key = derive_key_letters(raw_key)
+    plaintext = decrypt_vigenere(vig_cipher, vig_key)
+    return plaintext, vig_cipher
+
+def attach_qr_for_print(base_img: Image.Image, scan_url: str) -> Image.Image:
+    card = base_img.copy().convert("RGB")
+    qr = qrcode.QRCode(box_size=4, border=2)
+    qr.add_data(scan_url)
+    qr.make(fit=True)
+    qr_img = qr.make_image(fill_color="#3E2723", back_color="#FFFFFF").convert("RGB")
+
+    qr_size = max(115, int(card.width * 0.19))
+    qr_img = qr_img.resize((qr_size, qr_size), Image.Resampling.NEAREST)
+
+    margin = 20
+    pad = 8
+    pos_x = card.width - qr_size - margin
+    pos_y = card.height - qr_size - margin
+
+    draw = ImageDraw.Draw(card)
+    draw.rounded_rectangle(
+        [pos_x - pad, pos_y - pad, pos_x + qr_size + pad, pos_y + qr_size + pad],
+        radius=12,
+        fill="#FFFFFF",
+        outline="#D7C3BA",
+        width=2
+    )
+    card.paste(qr_img, (pos_x, pos_y))
+    return card
+
+# 4. Pop-Up Modal untuk Menampilkan Pesan
+@st.dialog("💌 Pesan Rahasia Terbuka!", width="small")
+def show_secret_popup(plaintext: str, vig_cipher: str, integrity_hash: str):
+    st.balloons()
+    st.markdown(f"""
+    <div class="popup-message-box">
+        <div style="font-size:0.82rem; color:#8D6E63; font-weight:700; margin-bottom:8px;">
+            ✅ INTEGRITAS TERVERIFIKASI (SHA-256)
+        </div>
+        <div class="popup-text">{plaintext}</div>
+    </div>
+    """, unsafe_allow_html=True)
+    with st.expander("Lihat Detail Keamanan"):
+        st.caption(f"**Tamper-Proof Hash (SHA-256):** `{integrity_hash}`")
+        st.caption("**Ciphertext Vigenère (sebelum XOR):**")
+        st.code(vig_cipher, language="text")
+    if st.button("Tutup Pesan"):
+        st.rerun()
+
+# 5. Header Utama
 st.markdown("""
-<div class="hero-box">
-    <div class="hero-badge">Defense-in-Depth Security</div>
-    <h1 class="hero-title">💐 Secret Message Bouquet</h1>
-    <p class="hero-sub">Hybrid Vigenère Cipher &amp; LSB Steganography Interactive E-Card</p>
+<div class="hero-card">
+    <div class="hero-title">💐 Secret Message Bouquet</div>
+    <div class="hero-sub">
+        Kriptografi Hibrida &amp; Steganografi Kartu Ucapan Digital / Cetak
+    </div>
+    <div class="badge-row">
+        <span class="badge">Vigenère + Hybrid XOR</span>
+        <span class="badge">LSB 24-bit</span>
+        <span class="badge">Pertanyaan Kunci (KBA)</span>
+        <span class="badge">SHA-256 Tamper-Proof</span>
+        <span class="badge">Time-Lock</span>
+        <span class="badge">QR Cetak</span>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-tab_pengirim, tab_penerima = st.tabs([
-    " Pengirim (Enkripsi & Sisip)", 
-    " Penerima (Ekstrak & Dekripsi)"
-])
+# Deteksi apakah penerima datang dari hasil Scan QR Code (?p=...)
+query_payload = st.query_params.get("p", "")
 
-# ================= TAB PENGIRIM =================
-with tab_pengirim:
-    st.markdown("####  Buat Kartu Ucapan Rahasia")
-    
-    use_sample = st.checkbox("Gunakan Kartu Buket Digital Bawaan (PNG 24-bit)", value=True)
-    uploaded_cover = None
-    if not use_sample:
-        uploaded_cover = st.file_uploader("Unggah Cover Image Kartu Ucapan (Wajib .PNG)", type=["png"])
+# 6. Tabs Utama
+tab_sender, tab_receiver = st.tabs(["✉️ Pengirim (Buat Kartu)", "🔓 Penerima (Buka / Scan Kartu)"])
 
-    plaintext_input = st.text_area(
-        "Pesan Rahasia (Plaintext)", 
-        placeholder="Contoh: SEKRET atau ucapan spesial untuk penerima...",
-        help="Karakter selain huruf A-Z dan spasi otomatis dinormalisasi sesuai spesifikasi sistem."
-    )
-    key_encrypt = st.text_input("Kunci Rahasia Vigenère (Huruf A-Z)", type="password", placeholder="Contoh: BUNGA")
+# ==============================================================================
+# TAB 1: PENGIRIM
+# ==============================================================================
+with tab_sender:
+    col_form, col_preview = st.columns([1.05, 1], gap="large")
 
-    if st.button("🔒 Enkripsi & Sembunyikan Pesan", type="primary", use_container_width=True):
-        try:
-            if use_sample:
-                cover_img = generate_sample_bouquet_card()
+    with col_form:
+        st.markdown("### 1. Siapkan Kartu & Keamanan")
+        uploaded_cover = st.file_uploader(
+            "Unggah Desain Kartu Ucapan (PNG / JPG)",
+            type=["png", "jpg", "jpeg"],
+            key="cover_uploader"
+        )
+        plaintext_input = st.text_area(
+            "Pesan Rahasia (Plaintext)",
+            placeholder="Contoh: HAIIISELAMATANNIV",
+            height=85
+        )
+        hint_input = st.text_input(
+            "Pertanyaan Pribadi / Petunjuk Kunci (Opsional - KBA)",
+            placeholder="Contoh: Tanggal pertama kali kita ketemu?"
+        )
+        key_input = st.text_input(
+            "Jawaban / Kunci Rahasia",
+            type="password",
+            placeholder="Contoh: 14FEBRUARI"
+        )
+
+        # Fitur Time-Lock
+        use_timelock = st.checkbox("⏳ Aktifkan Time-Lock (Pesan baru bisa dibuka tanggal tertentu)")
+        unlock_date_str = "OPEN"
+        if use_timelock:
+            picked_date = st.date_input("Tanggal Boleh Dibuka", value=date.today())
+            unlock_date_str = picked_date.strftime("%Y-%m-%d")
+
+        app_url_base = st.text_input(
+            "Link Aplikasi Streamlit (Untuk QR Cetak)",
+            value="https://secret-message-bouquet.streamlit.app",
+            help="Ganti dengan link Streamlit Cloud kamu yang aktif agar QR bisa langsung di-scan dari HP."
+        )
+        btn_embed = st.button("🔐 Enkripsi Berlapis & Buat Kartu")
+
+    with col_preview:
+        st.markdown("### 2. Hasil Kartu & Opsi Unduh")
+        if btn_embed:
+            if not uploaded_cover or not plaintext_input or not key_input:
+                st.warning("Lengkapi gambar kartu, pesan rahasia, dan kunci terlebih dahulu.")
             else:
-                if uploaded_cover is None:
-                    st.error("Silakan unggah file gambar cover berformat .PNG terlebih dahulu!")
-                    st.stop()
-                cover_img = Image.open(uploaded_cover)
+                try:
+                    cover_img = Image.open(uploaded_cover).convert("RGB")
+                    packed_payload, vig_cipher = pack_payload(
+                        plaintext_input, key_input, hint_input, unlock_date_str
+                    )
 
-            normalized_p = normalize_text(plaintext_input)
-            ciphertext = vigenere_encrypt(plaintext_input, key_encrypt)
-            stego_img = embed_lsb(cover_img, ciphertext)
-            mse_val, psnr_val = calculate_metrics(cover_img, stego_img)
+                    # Sisipkan ke gambar menggunakan LSB
+                    stego_img = embed_message(cover_img, packed_payload)
 
-            st.success("✅ Pesan berhasil diamankan dengan Vigenère Cipher dan disisipkan ke piksel LSB!")
+                    # Evaluasi MSE & PSNR
+                    mse_val = calculate_mse(cover_img, stego_img)
+                    psnr_val = calculate_psnr(cover_img, stego_img)
 
-            col_info1, col_info2 = st.columns(2)
-            with col_info1:
-                st.metric("Mean Squared Error (MSE)", f"{mse_val:.6f}")
-            with col_info2:
-                st.metric("PSNR (Standar ≥ 40 dB)", f"{psnr_val:.2f} dB")
+                    # Buat versi cetak ber-QR Code
+                    scan_link = f"{app_url_base.rstrip('/')}/?p={quote(packed_payload)}"
+                    printable_img = attach_qr_for_print(cover_img, scan_link)
 
-            with st.expander("🔍 Lihat Detail Proses Kriptografi & Steganografi"):
-                st.write(f"**Plaintext Ternormalisasi:** `{normalized_p}`")
-                st.write(f"**Ciphertext (Vigenère):** `{ciphertext}`")
+                    # Tampilkan Metrik
+                    m1, m2 = st.columns(2)
+                    m1.metric("Nilai MSE", f"{mse_val:.6f}")
+                    m2.metric("Nilai PSNR", f"{psnr_val:.2f} dB")
 
-            col_img1, col_img2 = st.columns(2)
-            with col_img1:
-                st.image(cover_img, caption="Cover Image Asli", use_container_width=True)
-            with col_img2:
-                st.image(stego_img, caption="Stego-Image (Pesan Tersisip)", use_container_width=True)
+                    sub_dig, sub_prt = st.tabs(["📱 Versi Digital (LSB)", "🖨️ Versi Cetak (QR)"])
 
-            buf = io.BytesIO()
-            stego_img.save(buf, format="PNG")
-            byte_im = buf.getvalue()
+                    with sub_dig:
+                        st.image(stego_img, caption="Stego-Image PNG (Kirim sebagai Dokumen)", use_container_width=True)
+                        buf_stego = io.BytesIO()
+                        stego_img.save(buf_stego, format="PNG")
+                        st.download_button(
+                            "⬇️ Unduh Versi Digital (PNG Lossless)",
+                            data=buf_stego.getvalue(),
+                            file_name="stego_bouquet_digital.png",
+                            mime="image/png"
+                        )
 
-            st.download_button(
-                label="⬇️ Unduh Stego-Image (.PNG Lossless)",
-                data=byte_im,
-                file_name="secret_bouquet_card.png",
-                mime="image/png",
-                use_container_width=True
+                    with sub_prt:
+                        st.image(printable_img, caption="Kartu Siap Cetak (Scan QR di HP)", use_container_width=True)
+                        buf_print = io.BytesIO()
+                        printable_img.save(buf_print, format="PNG")
+                        st.download_button(
+                            "🖨️ Unduh Versi Cetak (Ber-QR Code)",
+                            data=buf_print.getvalue(),
+                            file_name="bouquet_print_qr.png",
+                            mime="image/png"
+                        )
+
+                    with st.expander("Lihat Detail Enkripsi & Integritas"):
+                        st.caption("**Ciphertext Vigenère (SHA-256 Key):**")
+                        st.code(vig_cipher, language="text")
+                        st.caption(f"**Time-Lock:** `{unlock_date_str}`")
+                        st.caption(f"**Sidik Jari Hash (SHA-256):** `{packed_payload.split('~')[-1]}`")
+
+                except Exception as e:
+                    st.error(f"Terjadi kesalahan: {e}")
+        else:
+            st.info("Isi form di sebelah kiri lalu klik tombol **Enkripsi Berlapis & Buat Kartu** untuk melihat hasil Stego-Image (Digital) dan Kartu QR (Cetak).")
+
+# ==============================================================================
+# TAB 2: PENERIMA (SUPPORT FILE LSB & SCAN QR)
+# ==============================================================================
+with tab_receiver:
+    col_rec_left, col_rec_right = st.columns([1.05, 1], gap="large")
+
+    with col_rec_left:
+        # Sumber 1: Dari Scan QR Code
+        if query_payload:
+            st.success("📱 Kartu terdeteksi dari **Scan QR Code**!")
+            try:
+                info = unpack_and_verify(query_payload)
+                if not info["is_valid"]:
+                    st.error("🚨 **PERINGATAN INTEGRITAS:** Data QR ini terindikasi telah diubah/dimodifikasi!")
+                else:
+                    if info["hint"]:
+                        st.markdown(f'<div class="hint-box"><b>❓ Pertanyaan Kunci:</b><br>{info["hint"]}</div>', unsafe_allow_html=True)
+
+                    # Cek Time-Lock
+                    locked = False
+                    if info["unlock_date"] != "OPEN":
+                        target = datetime.strptime(info["unlock_date"], "%Y-%m-%d").date()
+                        if date.today() < target:
+                            locked = True
+                            sisa = (target - date.today()).days
+                            st.warning(f"⏳ **Time-Lock Aktif:** Pesan ini baru bisa dibuka tanggal **{info['unlock_date']}** ({sisa} hari lagi).")
+
+                    if not locked:
+                        qr_key = st.text_input("Masukkan Jawaban / Kunci Rahasia", type="password", key="qr_key")
+                        if st.button("🔓 Buka Pesan (Pop-Up)", key="btn_open_qr"):
+                            if not qr_key:
+                                st.warning("Masukkan kunci rahasia terlebih dahulu.")
+                            else:
+                                try:
+                                    plaintext, vig_cipher = decrypt_payload(info["hybrid_cipher"], qr_key)
+                                    show_secret_popup(plaintext, vig_cipher, info["sig"])
+                                except Exception:
+                                    st.error("Kunci salah atau pesan gagal didekripsi.")
+            except Exception as e:
+                st.error(f"Gagal membaca QR: {e}")
+
+        # Sumber 2: Dari Upload File Digital PNG (LSB)
+        else:
+            st.markdown("### 1. Buka dari File Digital (LSB PNG)")
+            uploaded_stego = st.file_uploader(
+                "Unggah File Stego-Image PNG",
+                type=["png"],
+                key="stego_uploader"
             )
-            st.info("💡 **Catatan Distribusi:** Kirim file ini sebagai **Dokumen/File** (bukan foto biasa) lewat WhatsApp/Email agar kompresi tidak merusak bit LSB.")
+            lsb_info = None
+            if uploaded_stego:
+                try:
+                    stego_in = Image.open(uploaded_stego).convert("RGB")
+                    raw_packed = extract_message(stego_in)
+                    lsb_info = unpack_and_verify(raw_packed)
 
-        except Exception as e:
-            st.error(f"Terjadi kesalahan: {e}")
+                    if not lsb_info["is_valid"]:
+                        st.error("🚨 **PERINGATAN INTEGRITAS:** Gambar atau pesan ini terindikasi telah dimodifikasi!")
+                    else:
+                        st.success("✅ Gambar asli & integritas **SHA-256 valid**!")
+                        if lsb_info["hint"]:
+                            st.markdown(f'<div class="hint-box"><b>❓ Pertanyaan Kunci:</b><br>{lsb_info["hint"]}</div>', unsafe_allow_html=True)
+                except Exception as e:
+                    st.error(f"Gagal mengekstrak pesan LSB: {e}")
 
-# ================= TAB PENERIMA =================
-with tab_penerima:
-    st.markdown("#### 🔓 Buka Pesan dari Kartu Ucapan")
-    
-    uploaded_stego = st.file_uploader("Unggah File Stego-Image Kartu Ucapan (.PNG)", type=["png"], key="stego_up")
-    key_decrypt = st.text_input("Masukkan Kunci Rahasia", type="password", placeholder="Contoh: BUNGA", key="key_dec")
+            locked_lsb = False
+            if lsb_info and lsb_info["is_valid"] and lsb_info["unlock_date"] != "OPEN":
+                target = datetime.strptime(lsb_info["unlock_date"], "%Y-%m-%d").date()
+                if date.today() < target:
+                    locked_lsb = True
+                    sisa = (target - date.today()).days
+                    st.warning(f"⏳ **Time-Lock Aktif:** Pesan baru bisa dibuka tanggal **{lsb_info['unlock_date']}** ({sisa} hari lagi).")
 
-    if st.button("🔓 Ekstrak & Dekripsi Pesan", type="primary", use_container_width=True):
-        try:
-            if uploaded_stego is None:
-                st.error("Silakan unggah file stego-image (.PNG) terlebih dahulu!")
-                st.stop()
-            if not normalize_text(key_decrypt):
-                st.error("Kunci rahasia tidak boleh kosong!")
-                st.stop()
+            if not locked_lsb:
+                lsb_key = st.text_input("Masukkan Jawaban / Kunci Rahasia", type="password", key="lsb_key")
+                if st.button("🔓 Ekstrak & Tampilkan Pop-Up"):
+                    if not uploaded_stego or not lsb_key or not lsb_info:
+                        st.warning("Unggah file PNG yang valid dan masukkan kunci rahasia.")
+                    elif not lsb_info["is_valid"]:
+                        st.error("Pesan tidak dapat dibuka karena gagal uji integritas SHA-256.")
+                    else:
+                        try:
+                            plaintext, vig_cipher = decrypt_payload(lsb_info["hybrid_cipher"], lsb_key)
+                            show_secret_popup(plaintext, vig_cipher, lsb_info["sig"])
+                        except Exception:
+                            st.error("Kunci salah atau pesan gagal didekripsi.")
 
-            stego_in = Image.open(uploaded_stego)
-            extracted_cipher = extract_lsb(stego_in)
-            decrypted_plain = vigenere_decrypt(extracted_cipher, key_decrypt)
-
-            st.success("✅ Pesan rahasia berhasil diekstrak dari piksel dan didekripsi!")
-            
-            st.markdown(f"""
-            <div class="secret-card">
-                <div class="secret-label">💌 Isi Pesan Rahasia (Plaintext)</div>
-                <div class="secret-text">{decrypted_plain}</div>
-            </div>
-            """, unsafe_allow_html=True)
-            
-            st.caption(f"Ciphertext terenkripsi yang terekstrak dari piksel gambar: `{extracted_cipher}`")
-
-        except Exception as e:
-            st.error(f"Gagal membuka pesan: {e}")
+    with col_rec_right:
+        st.markdown("### 2. Fitur Keamanan yang Aktif")
+        st.markdown("""
+        <div class="panel-card">
+            <p><b>🖨️ Scan QR Code (Kartu Cetak):</b><br>
+            Cetak kartu ber-QR lalu tempel di buket fisik. Saat di-scan kamera HP, pertanyaan kunci langsung muncul.</p>
+            <p><b>📱 File Digital (Steganografi LSB):</b><br>
+            Unggah file <code>.png</code> di panel kiri untuk mengekstrak pesan rahasia dari bit piksel gambar.</p>
+            <p><b>🛡️ SHA-256 Tamper-Proof:</b><br>
+            Mendeteksi otomatis jika ada 1 karakter saja yang berubah atau dipalsukan di tengah jalan.</p>
+            <p><b>⏳ Time-Lock:</b><br>
+            Mengunci pesan secara digital hingga tanggal yang ditentukan pengirim.</p>
+        </div>
+        """, unsafe_allow_html=True)
