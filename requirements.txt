@@ -2,3 +2,4 @@ streamlit
 pillow
 numpy
 qrcode[pil]
+opencv-python-headless
