@@ -7,10 +7,10 @@ import base64
 from datetime import datetime, date
 from urllib.parse import quote
 
-# Import modul kamu yang sudah ada
-from vigenere import encrypt_vigenere, decrypt_vigenere
-from lsb import embed_message, extract_message
-from metrics import calculate_mse, calculate_psnr
+# Import modul sesuai nama fungsi ASLI kamu
+from vigenere import vigenere_encrypt, vigenere_decrypt
+from lsb import embed_lsb, extract_lsb
+from metrics import calculate_metrics
 
 # 1. Konfigurasi Halaman
 st.set_page_config(
@@ -167,24 +167,16 @@ def compute_integrity_hash(data: str) -> str:
     return hashlib.sha256(data.encode("utf-8")).hexdigest()[:10]
 
 def pack_payload(plaintext: str, raw_key: str, hint: str, unlock_date_str: str) -> tuple[str, str]:
-    """
-    Enkripsi berlapis:
-    1) Vigenère Cipher (menggunakan kunci turunan SHA-256)
-    2) Hybrid XOR (berbasis SHA-256)
-    3) Tambahkan Metadata: hint | unlock_date | tamper-proof SHA-256 hash
-    """
     vig_key = derive_key_letters(raw_key)
-    vig_cipher = encrypt_vigenere(plaintext, vig_key)
+    vig_cipher = vigenere_encrypt(plaintext, vig_key)
     hybrid_cipher = xor_transform(vig_cipher, raw_key)
     sig = compute_integrity_hash(f"{hybrid_cipher}|{hint}|{unlock_date_str}")
 
-    # Format aman URL & ASCII untuk LSB + QR
     hint_b64 = base64.urlsafe_b64encode(hint.encode("utf-8")).decode("ascii") if hint else "NONE"
     packed = f"{hybrid_cipher}~{hint_b64}~{unlock_date_str}~{sig}"
     return packed, vig_cipher
 
 def unpack_and_verify(packed: str) -> dict:
-    """Pisahkan payload dan verifikasi integritas SHA-256."""
     parts = packed.split("~")
     if len(parts) != 4:
         raise ValueError("Format payload tidak valid atau gambar bukan hasil Secret Message Bouquet.")
@@ -203,7 +195,7 @@ def unpack_and_verify(packed: str) -> dict:
 def decrypt_payload(hybrid_cipher: str, raw_key: str) -> tuple[str, str]:
     vig_cipher = xor_reverse(hybrid_cipher, raw_key)
     vig_key = derive_key_letters(raw_key)
-    plaintext = decrypt_vigenere(vig_cipher, vig_key)
+    plaintext = vigenere_decrypt(vig_cipher, vig_key)
     return plaintext, vig_cipher
 
 def attach_qr_for_print(base_img: Image.Image, scan_url: str) -> Image.Image:
@@ -312,7 +304,7 @@ with tab_sender:
 
         app_url_base = st.text_input(
             "Link Aplikasi Streamlit (Untuk QR Cetak)",
-            value="https://secret-message-bouquet.streamlit.app",
+            value="https://app-message-bouquet-dxbyrj4vx6gzivf7e8ko89.streamlit.app",
             help="Ganti dengan link Streamlit Cloud kamu yang aktif agar QR bisa langsung di-scan dari HP."
         )
         btn_embed = st.button("🔐 Enkripsi Berlapis & Buat Kartu")
@@ -329,12 +321,11 @@ with tab_sender:
                         plaintext_input, key_input, hint_input, unlock_date_str
                     )
 
-                    # Sisipkan ke gambar menggunakan LSB
-                    stego_img = embed_message(cover_img, packed_payload)
+                    # Sisipkan ke gambar menggunakan fungsi ASLI embed_lsb
+                    stego_img = embed_lsb(cover_img, packed_payload)
 
-                    # Evaluasi MSE & PSNR
-                    mse_val = calculate_mse(cover_img, stego_img)
-                    psnr_val = calculate_psnr(cover_img, stego_img)
+                    # Evaluasi MSE & PSNR menggunakan fungsi ASLI calculate_metrics
+                    mse_val, psnr_val = calculate_metrics(cover_img, stego_img)
 
                     # Buat versi cetak ber-QR Code
                     scan_link = f"{app_url_base.rstrip('/')}/?p={quote(packed_payload)}"
@@ -398,7 +389,6 @@ with tab_receiver:
                     if info["hint"]:
                         st.markdown(f'<div class="hint-box"><b>❓ Pertanyaan Kunci:</b><br>{info["hint"]}</div>', unsafe_allow_html=True)
 
-                    # Cek Time-Lock
                     locked = False
                     if info["unlock_date"] != "OPEN":
                         target = datetime.strptime(info["unlock_date"], "%Y-%m-%d").date()
@@ -433,7 +423,8 @@ with tab_receiver:
             if uploaded_stego:
                 try:
                     stego_in = Image.open(uploaded_stego).convert("RGB")
-                    raw_packed = extract_message(stego_in)
+                    # Ekstrak menggunakan fungsi ASLI extract_lsb
+                    raw_packed = extract_lsb(stego_in)
                     lsb_info = unpack_and_verify(raw_packed)
 
                     if not lsb_info["is_valid"]:
