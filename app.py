@@ -617,25 +617,29 @@ with tab_receiver:
             if not active_payload:
                 mode_buka = st.radio(
                     "Pilih metode:",
-                    ["Kamera Scan QR (Kartu Fisik)", "Unggah File Digital (LSB PNG)"],
+                    ["Unggah File Digital (LSB PNG)", "Kamera Scan QR (Kartu Fisik)"],
                     horizontal=True
                 )
 
                 if mode_buka == "Kamera Scan QR (Kartu Fisik)":
-                    cam_photo = st.camera_input("Arahkan QR Code pada kartu ke kamera")
-                    if cam_photo is not None:
-                        cam_img = Image.open(cam_photo)
-                        qr_text = decode_qr_from_image(cam_img)
-                        if not qr_text:
-                            st.warning("QR Code belum terbaca. Pastikan pencahayaan terang & posisi fokus lalu foto ulang.")
-                        else:
-                            if "?p=" in qr_text:
-                                parsed = urlparse(qr_text)
-                                qs = parse_qs(parsed.query)
-                                active_payload = qs.get("p", [""])[0]
+                    aktifkan_kamera = st.toggle("Buka Kamera untuk Scan QR", value=False)
+                    if aktifkan_kamera:
+                        cam_photo = st.camera_input("Arahkan QR Code pada kartu ke kamera")
+                        if cam_photo is not None:
+                            cam_img = Image.open(cam_photo)
+                            qr_text = decode_qr_from_image(cam_img)
+                            if not qr_text:
+                                st.warning("QR Code belum terbaca. Pastikan pencahayaan terang & posisi fokus lalu foto ulang.")
                             else:
-                                active_payload = qr_text
-                            st.success("QR Code berhasil dipindai!")
+                                if "?p=" in qr_text:
+                                    parsed = urlparse(qr_text)
+                                    qs = parse_qs(parsed.query)
+                                    active_payload = qs.get("p", [""])[0]
+                                else:
+                                    active_payload = qr_text
+                                st.success("QR Code berhasil dipindai!")
+                    else:
+                        st.info("Kamera sedang nonaktif. Nyalakan tombol **Buka Kamera untuk Scan QR** di atas saat ingin memindai kartu fisik.")
                 else:
                     uploaded_stego = st.file_uploader(
                         "Unggah Kartu Stego-Image PNG",
