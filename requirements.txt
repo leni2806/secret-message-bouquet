@@ -3,3 +3,4 @@ pillow
 numpy
 qrcode[pil]
 opencv-python-headless
+streamlit-qrcode-scanner
