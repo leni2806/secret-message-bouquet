@@ -1,5 +1,6 @@
 import streamlit as st
 import streamlit.components.v1 as components
+from streamlit_qrcode_scanner import qrcode_scanner
 from PIL import Image, ImageDraw
 import numpy as np
 import cv2
@@ -366,17 +367,6 @@ def attach_qr_for_print(base_img: Image.Image, scan_url: str) -> Image.Image:
     card.paste(qr_img, (pos_x, pos_y))
     return card
 
-def decode_qr_from_image(pil_img: Image.Image) -> str | None:
-    arr = np.array(pil_img.convert("RGB"))
-    bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
-    detector = cv2.QRCodeDetector()
-    data, _, _ = detector.detectAndDecode(bgr)
-    if data:
-        return data
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-    data, _, _ = detector.detectAndDecode(gray)
-    return data if data else None
-
 def generate_lsb_diff_map(cover_img: Image.Image, stego_img: Image.Image) -> tuple[Image.Image, int]:
     c_arr = np.array(cover_img.convert("RGB"), dtype=np.uint8)
     s_arr = np.array(stego_img.convert("RGB"), dtype=np.uint8)
@@ -436,8 +426,11 @@ st.markdown("""
 
 query_payload = st.query_params.get("p", "")
 
-# 7. Tabs Utama
-tab_sender, tab_receiver = st.tabs(["Buat Kartu (Pengirim)", "Buka & Scan Kartu (Penerima)"])
+# 7. Auto-Switch Tab: Jika dibuka dari link scan QR (?p=...), Tab Penerima langsung tampil pertama
+if query_payload:
+    tab_receiver, tab_sender = st.tabs(["Buka & Scan Kartu (Penerima)", "Buat Kartu (Pengirim)"])
+else:
+    tab_sender, tab_receiver = st.tabs(["Buat Kartu (Pengirim)", "Buka & Scan Kartu (Penerima)"])
 
 # ==============================================================================
 # TAB 1: PENGIRIM
@@ -624,20 +617,15 @@ with tab_receiver:
                 if mode_buka == "Kamera Scan QR (Kartu Fisik)":
                     aktifkan_kamera = st.toggle("Buka Kamera untuk Scan QR", value=False)
                     if aktifkan_kamera:
-                        cam_photo = st.camera_input("Arahkan QR Code pada kartu ke kamera")
-                        if cam_photo is not None:
-                            cam_img = Image.open(cam_photo)
-                            qr_text = decode_qr_from_image(cam_img)
-                            if not qr_text:
-                                st.warning("QR Code belum terbaca. Pastikan pencahayaan terang & posisi fokus lalu foto ulang.")
+                        qr_text = qrcode_scanner(key="qr_live_scanner")
+                        if qr_text:
+                            if "?p=" in qr_text:
+                                parsed = urlparse(qr_text)
+                                qs = parse_qs(parsed.query)
+                                active_payload = qs.get("p", [""])[0]
                             else:
-                                if "?p=" in qr_text:
-                                    parsed = urlparse(qr_text)
-                                    qs = parse_qs(parsed.query)
-                                    active_payload = qs.get("p", [""])[0]
-                                else:
-                                    active_payload = qr_text
-                                st.success("QR Code berhasil dipindai!")
+                                active_payload = qr_text
+                            st.success("QR Code berhasil dipindai!")
                     else:
                         st.info("Kamera sedang nonaktif. Nyalakan tombol **Buka Kamera untuk Scan QR** di atas saat ingin memindai kartu fisik.")
                 else:
