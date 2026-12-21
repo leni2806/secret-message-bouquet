@@ -8,7 +8,7 @@ import qrcode
 import hashlib
 import base64
 from datetime import datetime, date
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, parse_qs
 
 # Import modul asli kamu
 from vigenere import vigenere_encrypt, vigenere_decrypt
@@ -366,6 +366,17 @@ def attach_qr_for_print(base_img: Image.Image, scan_url: str) -> Image.Image:
     card.paste(qr_img, (pos_x, pos_y))
     return card
 
+def decode_qr_from_image(pil_img: Image.Image) -> str | None:
+    arr = np.array(pil_img.convert("RGB"))
+    bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+    detector = cv2.QRCodeDetector()
+    data, _, _ = detector.detectAndDecode(bgr)
+    if data:
+        return data
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    data, _, _ = detector.detectAndDecode(gray)
+    return data if data else None
+
 def generate_lsb_diff_map(cover_img: Image.Image, stego_img: Image.Image) -> tuple[Image.Image, int]:
     c_arr = np.array(cover_img.convert("RGB"), dtype=np.uint8)
     s_arr = np.array(stego_img.convert("RGB"), dtype=np.uint8)
@@ -425,11 +436,8 @@ st.markdown("""
 
 query_payload = st.query_params.get("p", "")
 
-# 7. Auto-Switch Tab: Jika dibuka dari link scan QR (?p=...), Tab Penerima langsung tampil pertama
-if query_payload:
-    tab_receiver, tab_sender = st.tabs(["Buka & Scan Kartu (Penerima)", "Buat Kartu (Pengirim)"])
-else:
-    tab_sender, tab_receiver = st.tabs(["Buat Kartu (Pengirim)", "Buka & Scan Kartu (Penerima)"])
+# 7. Tabs Utama
+tab_sender, tab_receiver = st.tabs(["Buat Kartu (Pengirim)", "Buka & Scan Kartu (Penerima)"])
 
 # ==============================================================================
 # TAB 1: PENGIRIM
@@ -616,49 +624,20 @@ with tab_receiver:
                 if mode_buka == "Kamera Scan QR (Kartu Fisik)":
                     aktifkan_kamera = st.toggle("Buka Kamera untuk Scan QR", value=False)
                     if aktifkan_kamera:
-                        live_qr_html = """
-                        <div style="text-align:center; font-family:'Plus Jakarta Sans',sans-serif;">
-                            <div id="qr-reader" style="width:100%; max-width:420px; margin:0 auto; border-radius:14px; overflow:hidden; border:2px solid #DFD2EC;"></div>
-                            <p id="qr-status" style="font-size:0.86rem; color:#6B5785; margin-top:10px; font-weight:600;">
-                                Arahkan kamera ke QR Code kartu ucapan...
-                            </p>
-                            <a id="qr-open-btn" href="#" target="_top"
-                               style="display:none; margin-top:10px; padding:12px 20px; background:#5E437E; color:#FFFFFF;
-                                      text-decoration:none; border-radius:10px; font-weight:700; font-size:0.9rem;">
-                                Kartu Terbaca — Masukkan Kunci Sekarang
-                            </a>
-                        </div>
-                        <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-                        <script>
-                        (function() {
-                            const statusEl = document.getElementById("qr-status");
-                            const openBtn = document.getElementById("qr-open-btn");
-                            let alreadyScanned = false;
-                            const html5QrCode = new Html5Qrcode("qr-reader");
-                            html5QrCode.start(
-                                { facingMode: "environment" },
-                                { fps: 10, qrbox: { width: 220, height: 220 } },
-                                (decodedText) => {
-                                    if (alreadyScanned) return;
-                                    alreadyScanned = true;
-                                    html5QrCode.stop().catch(() => {});
-
-                                    statusEl.innerText = "Kartu berhasil terbaca! Klik tombol di bawah jika belum terbuka otomatis.";
-                                    openBtn.href = decodedText;
-                                    openBtn.style.display = "inline-block";
-
-                                    try {
-                                        openBtn.click();
-                                    } catch (e) {}
-                                },
-                                () => {}
-                            ).catch((err) => {
-                                statusEl.innerText = "Kamera tidak dapat diakses: " + err;
-                            });
-                        })();
-                        </script>
-                        """
-                        components.html(live_qr_html, height=380)
+                        cam_photo = st.camera_input("Arahkan QR Code pada kartu ke kamera")
+                        if cam_photo is not None:
+                            cam_img = Image.open(cam_photo)
+                            qr_text = decode_qr_from_image(cam_img)
+                            if not qr_text:
+                                st.warning("QR Code belum terbaca. Pastikan pencahayaan terang & posisi fokus lalu foto ulang.")
+                            else:
+                                if "?p=" in qr_text:
+                                    parsed = urlparse(qr_text)
+                                    qs = parse_qs(parsed.query)
+                                    active_payload = qs.get("p", [""])[0]
+                                else:
+                                    active_payload = qr_text
+                                st.success("QR Code berhasil dipindai!")
                     else:
                         st.info("Kamera sedang nonaktif. Nyalakan tombol **Buka Kamera untuk Scan QR** di atas saat ingin memindai kartu fisik.")
                 else:
